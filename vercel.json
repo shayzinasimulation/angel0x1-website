@@ -1,37 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/__rwtest",
-      "destination": "/about.md"
-    },
-    {
-      "source": "/__hastest",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": ".*text/markdown.*"
-        }
-      ],
-      "destination": "/about.md"
-    },
-    {
-      "source": "/__patterntest/:rest*",
-      "destination": "/agent?p=/x"
-    },
-    {
-      "source": "/((?!.*\\.).*)",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": ".*text/markdown.*"
-        }
-      ],
-      "destination": "/agent?p=/$1"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
