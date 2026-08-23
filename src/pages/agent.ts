@@ -38,12 +38,56 @@ function markdownResponse(body: string, status: number): Response {
   });
 }
 
+/**
+ * Recover the path the client actually asked for.
+ *
+ * The route rewrites `/about` to this endpoint, so `url.pathname` is `/agent` and
+ * the original path has to be carried across. Vercel's rewrite preserves the
+ * original request line in `x-forwarded-uri` / `x-vercel-original-path` depending
+ * on platform version, and passes `?p=` when the query survives the rewrite. Try
+ * each in order of reliability and fall back to the pathname, so the endpoint
+ * still behaves sensibly when called directly.
+ */
+function originalPath(request: Request, url: URL): string {
+  const q = url.searchParams.get('p');
+  if (q) return q;
+
+  for (const header of [
+    'x-vercel-original-path',
+    'x-vercel-rewrite-original-path',
+    'x-forwarded-uri',
+    'x-original-uri',
+    'x-rewrite-url',
+    'x-matched-path',
+  ]) {
+    const raw = request.headers.get(header);
+    if (!raw) continue;
+    // These may carry a full request line with a query string.
+    const path = raw.split('?')[0]!;
+    // Ignore a header that just echoes this endpoint.
+    if (path && path !== '/agent' && path !== '/agent/') return path;
+  }
+
+  return url.pathname;
+}
+
 export const GET: APIRoute = async ({ request, url }) => {
-  // The rewrite passes the original path through ?p= because the endpoint's own
-  // pathname is /agent. Fall back to the real pathname when called directly.
-  const requested = url.searchParams.get('p') ?? url.pathname;
-  const path = normalizePath(requested);
+  const path = normalizePath(originalPath(request, url));
   const accept = request.headers.get('accept');
+
+  // Temporary diagnostic: `?__probe` dumps what the platform actually forwards,
+  // so the path-recovery header can be confirmed rather than guessed. Removed
+  // once verified on a preview deploy.
+  if (url.searchParams.has('__probe')) {
+    const seen: Record<string, string> = {};
+    request.headers.forEach((v, k) => {
+      if (k.startsWith('x-') || k === 'accept') seen[k] = v;
+    });
+    return new Response(
+      JSON.stringify({ pathname: url.pathname, search: url.search, resolved: path, headers: seen }, null, 2),
+      { status: 200, headers: { 'Content-Type': 'application/json', Vary: VARY } },
+    );
+  }
 
   const variant = negotiate(accept);
 
