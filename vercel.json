@@ -2,15 +2,19 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/:path((?:[^.]*))",
+      "source": "/__rwtest",
+      "destination": "/about.md"
+    },
+    {
+      "source": "/((?!.*\\.).*)",
       "has": [
         {
           "type": "header",
           "key": "accept",
-          "value": { "re": ".*text/markdown.*" }
+          "value": ".*text/markdown.*"
         }
       ],
-      "destination": "/agent?p=/:path"
+      "destination": "/agent?p=/$1"
     }
   ],
   "headers": [
