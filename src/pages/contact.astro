@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+import { CONTACT_EMAIL } from '../lib/agent-pages.ts';
+---
+<Base
+  title="Contact — Angel0x1"
+  ogTitle="Contact Angel0x1"
+  description={`How to reach Angel0x1: email ${CONTACT_EMAIL} for support, privacy and data requests, security reports, press, or anything about a reserved early-access spot.`}
+>
+  <main class="wrap legal">
+    <a href="/" class="eyebrow back">← Back</a>
+    <h1 class="soul legal-title">Contact</h1>
+    <p class="soft lead">
+      One small independent team, United States. Email is the only channel we monitor
+      properly — there is no phone line and no support ticket system.
+    </p>
+
+    <section>
+      <h2 class="h3">Email</h2>
+      <p class="soft">
+        <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a> is the address
+        for every kind of enquiry: questions about the app, press, partnerships, privacy and
+        data requests, security reports, and anything to do with a reserved early-access
+        spot. It is read by a person, not an autoresponder. Because the team is small, expect
+        a reply in a few business days rather than the same hour.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">What to include</h2>
+      <ul class="soft points">
+        <li><strong>Waitlist and reservations</strong> — tell us the email address you
+          reserved with so we can find it. You can ask us to access or delete it at any time.</li>
+        <li><strong>Privacy and data requests</strong> — say what you want done. Your journal
+          entries are encrypted on your own device and we hold no copy, so the only data we
+          can act on is your reservation email and a salted one-way hash of your IP.</li>
+        <li><strong>Security reports</strong> — include steps to reproduce. Please report
+          privately by email first rather than posting publicly, and give us a chance to fix it.</li>
+        <li><strong>Press and partnerships</strong> — tell us what you are working on and
+          your deadline.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="h3">Social</h2>
+      <p class="soft">
+        Launch news goes out first on the accounts linked from the
+        <a href="/" class="ilink">home page</a>. Direct messages there are read less
+        reliably than email, so use email for anything time-sensitive or private.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">What we cannot do</h2>
+      <p class="soft">
+        We cannot recover journal entries. Entries are encrypted with a key held only in your
+        device keychain, so if the device and its backup are lost, the writing is
+        unrecoverable by anyone — including us. We also cannot see your entries in order to
+        debug them, so please describe the behaviour rather than sending content.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">Mailing address</h2>
+      <p class="soft">
+        Angel0x1 operates remotely in the United States and does not maintain a public
+        walk-in office. For correspondence that must be posted, email
+        <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a> first and we
+        will arrange an address.
+      </p>
+      <p class="soft">
+        See also the <a href="/privacy" class="ilink">Privacy Policy</a> and
+        <a href="/terms" class="ilink">Terms of Use</a>.
+      </p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .legal { max-width: 680px; padding-block: clamp(120px,16vh,180px) 120px; display: flex; flex-direction: column; gap: 14px; }
+  .legal-title { font-size: clamp(40px,7vw,72px); color: var(--ink); line-height: 1; }
+  .legal .lead { margin: 10px 0 18px; font-size: 1.05em; }
+  .legal section { padding-top: 22px; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .legal .h3 { font-size: clamp(19px,2.4vw,24px); letter-spacing: -0.02em; }
+  .legal .points { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; }
+  .legal .points li { line-height: 1.55; }
+  .legal .ilink { color: var(--red); }
+  .legal .ilink:hover { text-decoration: underline; }
+  .back { display: inline-block; margin-bottom: 6px; }
+</style>

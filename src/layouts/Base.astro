@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE, activeSocials } from '../config/site.ts';
+import { CONTACT_EMAIL } from '../lib/agent-pages.ts';
 interface Props {
   title?: string;
   ogTitle?: string;
@@ -31,6 +32,24 @@ const jsonLd = {
       url: SITE.domain,
       logo: ogImage,
       sameAs: activeSocials().map((s) => s.href),
+      // contactPoint + address let an answer engine verify the business is real
+      // and answer "how do I contact them". Country only: the team works
+      // remotely with no public walk-in office, and inventing a street address
+      // is exactly the unverifiable claim this markup exists to rule out.
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: CONTACT_EMAIL,
+          url: `${SITE.domain}/contact`,
+          availableLanguage: ['en'],
+        },
+      ],
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'US',
+      },
+      email: CONTACT_EMAIL,
     },
     {
       '@type': 'WebSite',

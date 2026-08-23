@@ -52,6 +52,11 @@ const socials = activeSocials();
     <!-- ░ THE SIGNATURE FEATURE — the app's real trajectory chart ░ -->
     <section class="row row--graph" data-section>
       <div class="cell cell--graph" data-r>
+        <!-- Section headings for crawlers, agents and screen readers. `.vh` clips
+             them out of the visual layout, so the page renders identically; they
+             exist because the design expresses hierarchy typographically (mono
+             labels) rather than with heading elements. -->
+        <h2 class="vh">Where you’re heading</h2>
         <div class="graph-head">
           <p class="mono label">Where you&#8217;re heading</p>
           <p class="graph-say confess">You write. It reads back. Then it shows you the line<br/>you&#8217;ve been walking — and where it ends up.</p>
@@ -130,6 +135,7 @@ const socials = activeSocials();
     <!-- ░ THE THREAD — how well it knows you, growing with every entry ░ -->
     <section class="row row--thread" data-section>
       <div class="cell cell--thread" data-r>
+        <h2 class="vh">The thread</h2>
         <p class="mono label">The thread</p>
         <p class="thread-say confess">Day one it knows nothing.<br/>By week six it finishes your sentence.</p>
         <p class="thread-sub">Every entry is one more thread. It doesn&#8217;t forget the one you wrote in March —
@@ -156,6 +162,7 @@ const socials = activeSocials();
     <!-- ░ FOLLOW — socials, highlighted mid-page ░ -->
     <section class="row row--follow" data-section>
       <div class="cell cell--follow" data-r>
+        <h2 class="vh">Follow the build</h2>
         <p class="mono label follow-label">Follow the build</p>
         <p class="follow-say confess">Launch day drops here first. Come watch it get made.</p>
         <div class="follow-links">
@@ -172,6 +179,8 @@ const socials = activeSocials();
     <!-- ░ WHAT MAKES IT DIFFERENT — each cell demonstrates itself ░ -->
     <section class="row row--diff" data-section>
       <div class="cell cell--diff" data-r>
+        <h2 class="vh">What makes it different</h2>
+        <h3 class="vh">It sees where you’re going</h3>
         <p class="mono label">It sees where you&#8217;re going</p>
         <div class="demo demo--predict" aria-hidden="true">
           <svg viewBox="0 0 240 96" class="demo-svg">
@@ -192,6 +201,7 @@ const socials = activeSocials();
       </div>
 
       <div class="cell cell--diff" data-r>
+        <h3 class="vh">It hears what you keep saying</h3>
         <p class="mono label">It hears what you keep saying</p>
         <div class="demo demo--words" aria-hidden="true">
           <span class="d-ln"></span><span class="d-ln"></span><span class="d-ln"></span><span class="d-ln"></span>
@@ -206,6 +216,7 @@ const socials = activeSocials();
       </div>
 
       <div class="cell cell--diff" data-r>
+        <h3 class="vh">You pick the mind</h3>
         <p class="mono label">You pick the mind</p>
         <div class="demo demo--hub" aria-hidden="true">
           <span class="d-chip d-chip--apple mono"><i class="d-apple"></i>Apple Intelligence</span>
@@ -219,6 +230,7 @@ const socials = activeSocials();
       </div>
 
       <div class="cell cell--diff" data-r>
+        <h3 class="vh">Just talk</h3>
         <p class="mono label">Just talk</p>
         <div class="demo demo--voice" aria-hidden="true">
           <span class="d-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -229,6 +241,7 @@ const socials = activeSocials();
       </div>
 
       <div class="cell cell--diff" data-r>
+        <h3 class="vh">It asks the real question</h3>
         <p class="mono label">It asks the real question</p>
         <div class="demo demo--ask" aria-hidden="true">
           <span class="d-quote">&#8220;told everyone i was fine about the move&#8221;</span>
@@ -240,6 +253,7 @@ const socials = activeSocials();
       </div>
 
       <div class="cell cell--diff" data-r>
+        <h3 class="vh">It stays on your phone</h3>
         <p class="mono label">It stays on your phone</p>
         <div class="demo demo--vault" aria-hidden="true">
           <span class="d-phone">

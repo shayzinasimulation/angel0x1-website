@@ -3,10 +3,10 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "Angel0x1 — marketing site + waitlist. Static-first, on-device-privacy brand.",
+  "description": "Angel0x1 \u2014 marketing site + waitlist. Static-first, on-device-privacy brand.",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/inject-negotiation-route.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "astro build",

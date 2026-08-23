@@ -39,3 +39,8 @@ User-agent: Meta-ExternalAgent
 Allow: /
 
 Sitemap: https://angel0x1.fun/sitemap.xml
+
+# Agent instructions, when-to-use guidance, and markdown versions of every page:
+# https://angel0x1.fun/llms.txt
+# Every page is also available as markdown — append .md to any path, or send
+# the header `Accept: text/markdown`.

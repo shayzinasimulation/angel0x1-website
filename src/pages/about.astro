@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site.ts';
+import { CONTACT_EMAIL } from '../lib/agent-pages.ts';
+---
+<Base
+  title="About — Angel0x1"
+  ogTitle="About Angel0x1 — a private, on-device AI journal"
+  description="Who builds Angel0x1, why it exists, and how it works: an independent pre-launch iOS journal whose on-device AI reads your own past entries. Nothing leaves your phone."
+>
+  <main class="wrap legal">
+    <a href="/" class="eyebrow back">← Back</a>
+    <h1 class="soul legal-title">About</h1>
+    <p class="soft lead">
+      Angel0x1 is a private journal with an on-device AI that reads your entries back to
+      you. It is built by a small independent team in the United States. It is not backed
+      by an advertising business, so it has no reason to collect anything it does not need.
+    </p>
+
+    <section>
+      <h2 class="h3">Why it exists</h2>
+      <p class="soft">
+        Most journaling apps are a text box with a date on it. Most AI chat apps forget you
+        between sessions and answer from general knowledge about people rather than
+        knowledge about you. Angel0x1 sits in the gap: it keeps every entry, reads across
+        months of them, and tells you what it noticed.
+      </p>
+      <p class="soft">
+        Day one it knows nothing. By week six it can finish your sentence, because it has
+        read what you wrote in March and has not forgotten it. That continuity is the
+        product — the difference between a chat window and something that actually knows you.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">How it is built</h2>
+      <p class="soft">
+        Everything runs locally. Retrieval over your entries, the reflections, the
+        recurring-word counts, the trajectory projection and the voice transcription all
+        execute on the phone. Entries are encrypted at rest with AES-256-GCM and the key is
+        held in your device keychain.
+      </p>
+      <p class="soft">
+        There is no account system and no server that can read your writing — not as a
+        policy promise, but because the architecture never sends it anywhere. You also
+        choose the model: Apple Intelligence works out of the box, and a local model hub
+        lets you run Gemma, Qwen, Llama or Phi instead. None of them phone home.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">What it is not</h2>
+      <p class="soft">
+        Angel0x1 is not a therapist, a crisis service, or a medical device. Its reflections
+        are generated text about your own writing and should not be treated as professional
+        advice. If you are in crisis, contact your local emergency services.
+      </p>
+      <p class="soft">
+        It is also not a cloud product with an on-device mode. There is no cloud component
+        to fall back to, which is the point.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="h3">Status</h2>
+      <p class="soft">
+        Angel0x1 is pre-launch on iOS. There is no App Store link yet and no published
+        pricing beyond the launch offer: the first {SITE.cap.toLocaleString()} people to
+        reserve a spot receive 1 month free at launch. Progress is posted publicly as it is
+        built — the accounts are linked from the <a href="/" class="ilink">home page</a>.
+      </p>
+      <p class="soft">
+        Questions, press, or security reports: <a href={`mailto:${CONTACT_EMAIL}`} class="ilink">{CONTACT_EMAIL}</a>.
+        See <a href="/contact" class="ilink">Contact</a> for what to include, and the
+        <a href="/privacy" class="ilink">Privacy Policy</a> for exactly what is and is not collected.
+      </p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .legal { max-width: 680px; padding-block: clamp(120px,16vh,180px) 120px; display: flex; flex-direction: column; gap: 14px; }
+  .legal-title { font-size: clamp(40px,7vw,72px); color: var(--ink); line-height: 1; }
+  .legal .lead { margin: 10px 0 18px; font-size: 1.05em; }
+  .legal section { padding-top: 22px; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .legal .h3 { font-size: clamp(19px,2.4vw,24px); letter-spacing: -0.02em; }
+  .legal .ilink { color: var(--red); }
+  .legal .ilink:hover { text-decoration: underline; }
+  .back { display: inline-block; margin-bottom: 6px; }
+</style>
