@@ -28,9 +28,18 @@ const ROUTE = {
   // function to receive the markdown 404 body. Excluding dotted paths keeps
   // /llms.txt, /sitemap.xml, /robots.txt and the .md twins serving as themselves
   // even when an agent sends Accept: text/markdown.
-  src: '^/([^.]*)$',
+  //
+  // /agent itself is excluded, otherwise `check: true` re-entry would match this
+  // same rule again and rewrite /agent to /agent?p=/agent.
+  src: '^/(?!agent(?:/|$))([^.]*)$',
   has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
   dest: '/agent?p=/$1',
+  // Without `check`, the rewritten path is treated as final and resolved against
+  // the filesystem — where /agent does not exist, producing a 404. `check: true`
+  // re-runs the filesystem and rewrite phases so the adapter's own
+  // `^/agent/?$ -> _render` rule matches and the function actually runs. This was
+  // the missing piece: the route fired but its destination never resolved.
+  check: true,
 };
 
 const raw = await readFile(CONFIG, 'utf8'); // throws loudly if the build did not run
