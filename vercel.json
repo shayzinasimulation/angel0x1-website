@@ -6,6 +6,21 @@
       "destination": "/about.md"
     },
     {
+      "source": "/__hastest",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/about.md"
+    },
+    {
+      "source": "/__patterntest/:rest*",
+      "destination": "/agent?p=/x"
+    },
+    {
       "source": "/((?!.*\\.).*)",
       "has": [
         {
