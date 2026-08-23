@@ -1,4 +1,18 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/:path((?:[^.]*))",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": { "re": ".*text/markdown.*" }
+        }
+      ],
+      "destination": "/agent?p=/:path"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -15,6 +29,30 @@
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
         }
+      ]
+    },
+    {
+      "source": "/((?:[^.]*))",
+      "headers": [
+        { "key": "Vary", "value": "Accept, Accept-Encoding" },
+        {
+          "key": "Link",
+          "value": "<https://angel0x1.fun/llms.txt>; rel=\"alternate\"; type=\"text/plain\"; title=\"llms.txt\""
+        }
+      ]
+    },
+    {
+      "source": "/(.*).md",
+      "headers": [
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Vary", "value": "Accept-Encoding" }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Vary", "value": "Accept-Encoding" }
       ]
     }
   ]
