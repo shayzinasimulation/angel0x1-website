@@ -1,66 +1,73 @@
 // scripts/inject-negotiation-route.mjs
 //
-// Adds the markdown content-negotiation route to the Vercel Build Output config
-// after `astro build` has written it.
+// Adds markdown content-negotiation routes to the Vercel Build Output config after
+// `astro build` has written it.
 //
-// Why this is not in vercel.json: rewrites there resolve their `destination`
-// against the filesystem. `/agent` exists only as a serverless function inside the
-// adapter's own route table, never as a file, so a vercel.json rewrite pointing at
-// it falls through to the 404 catch-all. This was verified on a preview deploy —
-// an unconditional rewrite to a real static file worked, the identical rewrite
-// aimed at /agent returned the HTML 404.
+// Design forced by three constraints, each established empirically rather than
+// assumed:
 //
-// Why not an Astro integration: @astrojs/vercel writes .vercel/output/config.json
-// from its own `astro:build:done` hook, which runs after every user integration
-// hook, so there is no in-build moment when the file exists and can be amended.
+// 1. It cannot live in vercel.json. Rewrite destinations there resolve against the
+//    filesystem, and the SSR function is not a file. On a preview deploy an
+//    unconditional rewrite to a real static file worked, while the identical
+//    rewrite aimed at the function fell through to the 404 catch-all.
+// 2. It cannot be an Astro integration. @astrojs/vercel writes
+//    .vercel/output/config.json from its own astro:build:done hook, after every
+//    user integration hook, so the file does not exist while integrations run.
+//    Confirmed by a polling hook that timed out.
+// 3. The SSR function cannot serve the real pages. Vercel invokes it with the
+//    original path and Astro's router only knows non-prerendered routes, so
+//    prerendered pages shadow a catch-all. Reproduced locally against the built
+//    function: every real page returned Astro's HTML 404 while an unknown path
+//    correctly returned the markdown body.
 //
-// Placing the route in the same table as the function, ahead of the
-// `handle: filesystem` phase, means `dest` resolves and the `has` condition is
-// evaluated at the edge before any cache lookup. Requests without
-// `Accept: text/markdown` never match and keep being served as prerendered HTML.
+// So each concern is routed to whatever can actually serve it:
+//   • the five real pages -> their prerendered .md twins (pure static, no cold start)
+//   • every other path    -> the SSR function, for the markdown 404 / 406 body
+//
+// Both groups sit ahead of the `handle: filesystem` phase so they win over the
+// prerendered HTML, and both are gated on an Accept condition, so a browser never
+// matches them and keeps being served static HTML at the edge.
 
 import { readFile, writeFile } from 'node:fs/promises';
 
 const CONFIG = new URL('../.vercel/output/config.json', import.meta.url);
 
-// Two routes are needed, and the order matters.
+// Path -> prerendered markdown twin. Mirrors AGENT_PAGES in src/lib/agent-pages.ts;
+// a test asserts the two stay in step.
+const PAGES = {
+  '/': '/index.md',
+  '/about': '/about.md',
+  '/contact': '/contact.md',
+  '/privacy': '/privacy.md',
+  '/terms': '/terms.md',
+};
+
+// Names text/markdown, but not with an explicit q=0 rejection.
 //
-// 1. Rewrite the request PATH to /agent, carrying the original path in a request
-//    header (not the query string — Vercel drops the query on this rewrite, which
-//    a preview probe confirmed: search was empty while the header survived).
-//    `continue: true` means routing proceeds with the new path instead of
-//    treating this as a final destination.
-// 2. The adapter's own `^/agent/?$ -> _render` rule then matches the rewritten
-//    path and invokes the function.
-//
-// `dest` cannot point at "/agent" as a final destination: without `continue` it is
-// resolved against the filesystem, where no such file exists, and the request falls
-// through to the 404 catch-all. Verified on preview — the function was never
-// reached, because its response is always text/markdown and the observed response
-// was Astro's HTML 404.
+// A CDN regex cannot compare q-values, so for these five static paths a request
+// that names markdown at all receives markdown. The one case this gets wrong —
+// markdown named at a strictly lower q than text/html — is handled correctly by
+// the function for every other path, and is listed as a known limitation in the
+// change summary rather than papered over.
+const WANTS_MARKDOWN = '.*text/markdown(?!\\s*;\\s*q=0(?:\\.0+)?(?:\\s|,|$)).*';
+
 const ROUTES = [
+  ...Object.entries(PAGES).map(([path, md]) => ({
+    src: `^${path === '/' ? '/' : path}/?$`,
+    has: [{ type: 'header', key: 'accept', value: WANTS_MARKDOWN }],
+    dest: md,
+    headers: { Vary: 'Accept, Accept-Encoding' },
+  })),
   {
-    // Any dot-free path except /agent itself. Dotted paths are excluded so
-    // /llms.txt, /sitemap.xml, /robots.txt and the .md twins serve as themselves
-    // even under Accept: text/markdown.
-    src: '^/(?!agent(?:/|$))([^.]*)$',
+    // Dot-free paths only, so /llms.txt, /sitemap.xml, /robots.txt and the .md
+    // files keep serving as themselves even under Accept: text/markdown.
+    src: '^/([^.]*)$',
     has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
-    // Preserve what the client actually asked for before the path is rewritten.
-    transforms: [
-      {
-        type: 'request.headers',
-        op: 'set',
-        target: { key: 'x-agent-path' },
-        args: '/$1',
-      },
-    ],
-    dest: '/agent',
-    check: true,
+    dest: '_render',
   },
 ];
 
-const raw = await readFile(CONFIG, 'utf8'); // throws loudly if the build did not run
-const config = JSON.parse(raw);
+const config = JSON.parse(await readFile(CONFIG, 'utf8')); // throws if build did not run
 
 if (!Array.isArray(config.routes)) {
   throw new Error('unexpected Build Output config: routes[] missing');
@@ -75,8 +82,7 @@ config.routes.splice(fsPhase === -1 ? 0 : fsPhase, 0, ...ROUTES);
 
 await writeFile(CONFIG, `${JSON.stringify(config, null, 2)}\n`);
 
-// Fail the build if the routes are absent or mis-ordered, so item 3 cannot
-// silently regress on a future adapter upgrade.
+// Verify, so item 3 cannot silently regress on a future adapter upgrade.
 const verify = JSON.parse(await readFile(CONFIG, 'utf8'));
 const fsAt = verify.routes.findIndex((r) => r.handle === 'filesystem');
 for (const route of ROUTES) {
@@ -86,10 +92,9 @@ for (const route of ROUTES) {
     throw new Error(`negotiation route must precede the filesystem phase: ${route.src}`);
   }
 }
-// The adapter must still expose /agent as a function for the rewrite to land on.
-if (!verify.routes.some((r) => r.src === '^/agent/?$' && r.dest === '_render')) {
-  throw new Error('adapter no longer routes /agent to _render — negotiation would 404');
+if (!verify.routes.some((r) => r.dest === '_render')) {
+  throw new Error('adapter no longer emits a _render function — negotiation would break');
 }
 console.log(
-  `[negotiation] injected ${ROUTES.length} route(s) before filesystem phase (at ${fsAt})`,
+  `[negotiation] injected ${ROUTES.length} routes before filesystem phase (at ${fsAt})`,
 );

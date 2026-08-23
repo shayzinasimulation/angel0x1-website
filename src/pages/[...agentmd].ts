@@ -7,10 +7,18 @@ import {
   notAcceptableMarkdown,
 } from '../lib/agent-pages.ts';
 
-// On-demand: this is the one route that must read a request header. The site is
-// otherwise fully static, and browsers never reach here — vercel.json only
-// rewrites to this endpoint when the Accept header mentions text/markdown, so
-// HTML traffic keeps hitting prerendered files at the edge.
+// On-demand catch-all: the ONLY route that reads a request header.
+//
+// It must be a catch-all rather than a fixed /agent path. Vercel's Build Output
+// rewrite hands the function the ORIGINAL request path (/about, /, /nope), and
+// Astro's SSR router only knows non-prerendered routes — a fixed /agent route
+// would therefore never match /about, and Astro would answer with its own HTML
+// 404. Verified on a preview deploy: /agent worked when called directly, while a
+// rewritten /about returned Astro's 404 instead of this handler's markdown.
+//
+// Browsers never reach here: the injected route only matches when the Accept
+// header names text/markdown, so HTML traffic is served as prerendered static
+// files at the edge and this function is not invoked.
 export const prerender = false;
 
 /**
@@ -39,51 +47,22 @@ function markdownResponse(body: string, status: number): Response {
 }
 
 /**
- * Recover the path the client actually asked for.
+ * The path the client asked for.
  *
- * The route rewrites `/about` to this endpoint, so `url.pathname` is `/agent` and
- * the original path has to be carried across. The negotiation route sets
- * `x-agent-path` via a request-header transform for exactly this purpose.
+ * As a catch-all this route receives the original path directly, so
+ * `url.pathname` is authoritative. `x-agent-path` (set by the route's header
+ * transform) and `?p=` are accepted as overrides, which is how the handler is
+ * exercised in tests and when called explicitly.
  */
 function originalPath(request: Request, url: URL): string {
-  // Set by the `request.headers` transform on the negotiation route. This is the
-  // authoritative source: the rewrite replaces the path with /agent and drops the
-  // query string, so neither url.pathname nor ?p= survives.
-  const injected = request.headers.get('x-agent-path');
-  if (injected && injected !== '/agent' && injected !== '/agent/') return injected;
-
-  // Explicit override, and how the endpoint is exercised in tests.
-  const q = url.searchParams.get('p');
-  if (q) return q;
-
-  // Platform fallbacks, in case the transform is unavailable on some runtime.
-  for (const header of ['x-matched-path', 'x-forwarded-uri', 'x-vercel-original-path']) {
-    const raw = request.headers.get(header);
-    if (!raw) continue;
-    const path = raw.split('?')[0]!;
-    if (path && path !== '/agent' && path !== '/agent/') return path;
-  }
-
-  return url.pathname;
+  return (
+    request.headers.get('x-agent-path') || url.searchParams.get('p') || url.pathname
+  );
 }
 
 export const GET: APIRoute = async ({ request, url }) => {
   const path = normalizePath(originalPath(request, url));
   const accept = request.headers.get('accept');
-
-  // Temporary diagnostic: `?__probe` dumps what the platform actually forwards,
-  // so the path-recovery header can be confirmed rather than guessed. Removed
-  // once verified on a preview deploy.
-  if (url.searchParams.has('__probe')) {
-    const seen: Record<string, string> = {};
-    request.headers.forEach((v, k) => {
-      if (k.startsWith('x-') || k === 'accept') seen[k] = v;
-    });
-    return new Response(
-      JSON.stringify({ pathname: url.pathname, search: url.search, resolved: path, headers: seen }, null, 2),
-      { status: 200, headers: { 'Content-Type': 'application/json', Vary: VARY } },
-    );
-  }
 
   const variant = negotiate(accept);
 

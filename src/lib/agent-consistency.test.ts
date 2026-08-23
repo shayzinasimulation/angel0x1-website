@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { AGENT_PAGES } from './agent-pages.ts';
 import { buildLlmsTxt } from './llms-txt.ts';
 import { SITE } from '../config/site.ts';
@@ -54,5 +55,31 @@ test('no page path has a trailing slash or uppercase', () => {
   for (const page of AGENT_PAGES) {
     assert.ok(page.path === '/' || !page.path.endsWith('/'), `${page.path} has a trailing slash`);
     assert.equal(page.path, page.path.toLowerCase(), `${page.path} must be lowercase`);
+  }
+});
+
+test('the route injector covers exactly the registry pages', async () => {
+  // The injector maps each real page to its prerendered .md twin. If a page is
+  // added to AGENT_PAGES but not to that map, agents would get the markdown 404
+  // for a page that exists — the exact drift this suite exists to prevent.
+  const src = await readFile(
+    new URL('../../scripts/inject-negotiation-route.mjs', import.meta.url),
+    'utf8',
+  );
+  const block = src.slice(src.indexOf('const PAGES = {'), src.indexOf('};', src.indexOf('const PAGES = {')));
+  for (const page of AGENT_PAGES) {
+    const md = page.path === '/' ? '/index.md' : `${page.path}.md`;
+    assert.ok(
+      block.includes(`'${page.path}': '${md}'`),
+      `inject-negotiation-route.mjs PAGES is missing ${page.path} -> ${md}`,
+    );
+  }
+  // And nothing extra, which would route a nonexistent page to a missing file.
+  const mapped = [...block.matchAll(/'(\/[^']*)':/g)].map((m) => m[1]);
+  for (const path of mapped) {
+    assert.ok(
+      AGENT_PAGES.some((p) => p.path === path),
+      `injector maps ${path}, which is not in AGENT_PAGES`,
+    );
   }
 });
