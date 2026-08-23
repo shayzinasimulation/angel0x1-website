@@ -42,29 +42,25 @@ function markdownResponse(body: string, status: number): Response {
  * Recover the path the client actually asked for.
  *
  * The route rewrites `/about` to this endpoint, so `url.pathname` is `/agent` and
- * the original path has to be carried across. Vercel's rewrite preserves the
- * original request line in `x-forwarded-uri` / `x-vercel-original-path` depending
- * on platform version, and passes `?p=` when the query survives the rewrite. Try
- * each in order of reliability and fall back to the pathname, so the endpoint
- * still behaves sensibly when called directly.
+ * the original path has to be carried across. The negotiation route sets
+ * `x-agent-path` via a request-header transform for exactly this purpose.
  */
 function originalPath(request: Request, url: URL): string {
+  // Set by the `request.headers` transform on the negotiation route. This is the
+  // authoritative source: the rewrite replaces the path with /agent and drops the
+  // query string, so neither url.pathname nor ?p= survives.
+  const injected = request.headers.get('x-agent-path');
+  if (injected && injected !== '/agent' && injected !== '/agent/') return injected;
+
+  // Explicit override, and how the endpoint is exercised in tests.
   const q = url.searchParams.get('p');
   if (q) return q;
 
-  for (const header of [
-    'x-vercel-original-path',
-    'x-vercel-rewrite-original-path',
-    'x-forwarded-uri',
-    'x-original-uri',
-    'x-rewrite-url',
-    'x-matched-path',
-  ]) {
+  // Platform fallbacks, in case the transform is unavailable on some runtime.
+  for (const header of ['x-matched-path', 'x-forwarded-uri', 'x-vercel-original-path']) {
     const raw = request.headers.get(header);
     if (!raw) continue;
-    // These may carry a full request line with a query string.
     const path = raw.split('?')[0]!;
-    // Ignore a header that just echoes this endpoint.
     if (path && path !== '/agent' && path !== '/agent/') return path;
   }
 
